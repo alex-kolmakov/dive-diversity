@@ -3,7 +3,8 @@
 #
 #     git pull && docker compose -f deploy/docker-compose.yml up -d --build
 #
-# `make server-deploy SERVER=user@host` does that and syncs the parquet data, which is not in git.
+# `make server-deploy SERVER=user@host VERSION=<date>` does that and uploads the data version (not in git)
+# as releases/<date>/, then switches to it with switch-release.sh, which rolls back if the app is unhealthy.
 #
 # The app only listens on localhost. The internet reaches it through the server's proxy, which
 # finds it as `divediversity-app-1:8080` on the shared `web` network (see nginx.conf.example).
@@ -21,7 +22,9 @@ services:
     environment:
       LOCAL_DATA_DIR: /app/data
     volumes:
-      - ../app/backend/data:/app/data:ro
+      # On the server APP_DATA_DIR is <server_dir>/current, a symlink to releases/<version>,
+      # set in deploy/.env by switch-release.sh. Unset, it is the folder used before releases existed.
+      - ${APP_DATA_DIR:-../app/backend/data}:/app/data:ro
     networks: [default, web]
     # The app only reads: no root, no capabilities, nothing writable but /tmp
     user: "10001:10001"

@@ -171,3 +171,9 @@ terraform/*.tfvars
 
 # TLS certificates and keys
 *.pem
+
+# Data versions: downloaded locally (make download-version) and uploaded to the server (make server-deploy)
+app/backend/data/versions/
+app/backend/data/current
+/releases/
+/current

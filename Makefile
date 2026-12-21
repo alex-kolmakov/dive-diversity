@@ -48,6 +48,13 @@ EXPORT_PREFIX := app-export
 APP_TABLES   := divesite_summary species_summary divesite_species
 LOCAL_DATA    := app/backend/data
 
+# Data versions: each export is a new dated folder, gs://$(BUCKET)/versions/$(VERSION)/, never overwritten
+# (scripts/data_version.py). Two in one day: VERSION=2026-12-22b
+VERSION        ?= $(shell date -u +%F)
+VERSION_URL    := gs://$(BUCKET)/versions/$(VERSION)
+LOCAL_VERSIONS := $(LOCAL_DATA)/versions
+DATA_VERSION   := python scripts/data_version.py --project $(PROJECT_ID) --bucket $(BUCKET) --dataset $(BQ_DATASET)
+
 APP_IMAGE := $(REGISTRY)/app:latest
 
 # Own server: ssh target, where the app lives there, and the machine's architecture
@@ -106,32 +113,53 @@ setup: ## One-time: authenticate, enable GCP APIs, build images, deploy infrastr
 # ─── Local Development ───────────────────────────────────────────────────────
 
 .PHONY: update-data
-update-data: ## Enrich + rebuild dbt + export + download fresh data locally
+update-data: ## Enrich + rebuild dbt + export a new data version + download it (VERSION=YYYY-MM-DD)
+	@$(DATA_VERSION) check-new $(VERSION)
 	@echo "→ Step 1/4: Enriching species data..."
 	python -m enrich
 	@echo "→ Step 2/4: Rebuilding dbt coral models..."
 	cd dbt && dbt run --select divesite_species_frequency+
-	@echo "→ Step 3/4: Exporting tables to GCS..."
+	@echo "→ Step 3/4: Exporting data version $(VERSION)..."
+	@$(MAKE) --no-print-directory export-version VERSION=$(VERSION)
+	@echo "→ Step 4/4: Downloading it..."
+	@$(MAKE) --no-print-directory download-version VERSION=$(VERSION)
+	@echo "✓ Data version $(VERSION) ready. Run: make app, then make server-deploy SERVER=… VERSION=$(VERSION)"
+
+.PHONY: export-version
+export-version: ## Export the app tables as new data version VERSION: files, BigQuery snapshots, manifest
+	@$(DATA_VERSION) check-new $(VERSION)
 	@for table in $(APP_TABLES); do \
 		echo "  → $$table"; \
-		gcloud storage rm --quiet 'gs://$(BUCKET)/$(EXPORT_PREFIX)/'"$$table"'/**' 2>/dev/null || true; \
-		bq extract --destination_format=PARQUET \
+		bq --project_id=$(PROJECT_ID) extract --destination_format=PARQUET \
 			'$(PROJECT_ID):$(BQ_DATASET).'"$$table" \
-			'gs://$(BUCKET)/$(EXPORT_PREFIX)/'"$$table"'/part-*.parquet'; \
+			'$(VERSION_URL)/app/'"$$table"'/part-*.parquet' || exit 1; \
 	done
-	@echo "→ Step 4/4: Downloading parquets to $(LOCAL_DATA)/..."
+	@echo "  → BigQuery snapshots"
+	@$(DATA_VERSION) snapshot $(VERSION)
+	@$(DATA_VERSION) manifest $(VERSION)
+	@echo "  → source files (copies of the generations the manifest records)"
+	@$(DATA_VERSION) copy-sources $(VERSION)
+
+.PHONY: download-version
+download-version: ## Download data version VERSION to app/backend/data/versions/ and point app/backend/data/current at it
+	@test ! -e $(LOCAL_VERSIONS)/$(VERSION) || { echo "$(LOCAL_VERSIONS)/$(VERSION) already exists"; exit 1; }
+	@rm -rf $(LOCAL_VERSIONS)/$(VERSION).partial && mkdir -p $(LOCAL_VERSIONS)/$(VERSION).partial
 	@for table in $(APP_TABLES); do \
-		echo "  → $$table/"; \
-		rm -rf $(LOCAL_DATA)/$$table && mkdir -p $(LOCAL_DATA)/$$table; \
-		gcloud storage cp 'gs://$(BUCKET)/$(EXPORT_PREFIX)/'"$$table"'/*.parquet' $(LOCAL_DATA)/$$table/; \
+		gcloud storage cp -r '$(VERSION_URL)/app/'"$$table" $(LOCAL_VERSIONS)/$(VERSION).partial/ || exit 1; \
 	done
-	@echo "✓ Data update complete. Run: make app"
+	@gcloud storage cp '$(VERSION_URL)/manifest.json' $(LOCAL_VERSIONS)/$(VERSION).partial/
+	@$(DATA_VERSION) verify $(VERSION) $(LOCAL_VERSIONS)/$(VERSION).partial
+	@cd $(LOCAL_VERSIONS)/$(VERSION).partial && shasum -a 256 */*.parquet > SHA256SUMS
+	@mv $(LOCAL_VERSIONS)/$(VERSION).partial $(LOCAL_VERSIONS)/$(VERSION)
+	@ln -sfn versions/$(VERSION) $(LOCAL_DATA)/current
+	@echo "✓ $(LOCAL_DATA)/current → versions/$(VERSION)"
 
 .PHONY: app
-app: ## Run app locally in Docker (uses local parquet data)
+app: ## Run app locally in Docker (uses app/backend/data/current)
+	@test -e $(LOCAL_DATA)/current || { echo "No $(LOCAL_DATA)/current: run make download-version VERSION=…"; exit 1; }
 	docker build -t marine-species-app .
 	docker run --rm -p 8080:8080 \
-		-v $(CURDIR)/$(LOCAL_DATA):/app/data \
+		-v $(CURDIR)/$(LOCAL_DATA)/versions/$$(basename $$(readlink $(LOCAL_DATA)/current)):/app/data:ro \
 		-e LOCAL_DATA_DIR=/app/data \
 		marine-species-app
 
@@ -151,18 +179,31 @@ app-deploy: ## Build, push, deploy app to Cloud Run
 # ─── Own Server (App) ────────────────────────────────────────────────────────
 
 .PHONY: server-deploy
-server-deploy: ## Pull the repo on SERVER, sync local parquet data to it over ssh, rebuild and start the app
-	@test -n "$(SERVER)" || { echo "Set SERVER, e.g. make server-deploy SERVER=user@host"; exit 1; }
-	@for table in $(APP_TABLES); do \
-		ls $(LOCAL_DATA)/$$table/*.parquet > /dev/null 2>&1 || { echo "No data in $(LOCAL_DATA)/$$table — run make update-data"; exit 1; }; \
-	done
+server-deploy: ## Upload data VERSION to SERVER as releases/VERSION (new folder), then switch to it (server-switch)
+	@test -n "$(SERVER)" || { echo "Set SERVER, e.g. make server-deploy SERVER=user@host VERSION=2026-12-22"; exit 1; }
+	@test -f $(LOCAL_VERSIONS)/$(VERSION)/SHA256SUMS || { echo "No $(LOCAL_VERSIONS)/$(VERSION): run make download-version VERSION=$(VERSION)"; exit 1; }
 	ssh $(SERVER) 'if [ -d $(SERVER_DIR)/.git ]; then git -C $(SERVER_DIR) pull --ff-only; else git clone $(SERVER_REPO) $(SERVER_DIR); fi'
-	ssh $(SERVER) 'mkdir -p $(SERVER_DIR)/$(LOCAL_DATA) && (docker network inspect web > /dev/null 2>&1 || docker network create web)'
-	@for table in $(APP_TABLES); do \
-		rsync -az --delete $(LOCAL_DATA)/$$table/ $(SERVER):$(SERVER_DIR)/$(LOCAL_DATA)/$$table/; \
-	done
-	ssh $(SERVER) 'cd $(SERVER_DIR) && docker compose -f deploy/docker-compose.yml up -d --build --force-recreate'
-	@echo "✓ App running on $(SERVER), port 8081 on localhost. Point the proxy at it: deploy/nginx.conf.example"
+	ssh $(SERVER) 'mkdir -p $(SERVER_DIR)/releases && (docker network inspect web > /dev/null 2>&1 || docker network create web)'
+	@if ssh $(SERVER) 'test -e $(SERVER_DIR)/releases/$(VERSION)'; then \
+		echo "  releases/$(VERSION) is already on $(SERVER): not uploading again"; \
+	else \
+		rsync -az $(LOCAL_VERSIONS)/$(VERSION)/ $(SERVER):$(SERVER_DIR)/releases/$(VERSION).partial/ && \
+		ssh $(SERVER) 'cd $(SERVER_DIR)/releases/$(VERSION).partial && sha256sum -c --quiet SHA256SUMS && mv $(SERVER_DIR)/releases/$(VERSION).partial $(SERVER_DIR)/releases/$(VERSION)' || exit 1; \
+	fi
+	@$(MAKE) --no-print-directory server-switch SERVER=$(SERVER) VERSION=$(VERSION)
+
+.PHONY: server-switch
+server-switch: ## Point SERVER at releases/VERSION and restart; switches back by itself if the app is unhealthy
+	@test -n "$(SERVER)" || { echo "Set SERVER"; exit 1; }
+	ssh $(SERVER) bash -s -- $(SERVER_DIR) $(VERSION) < deploy/switch-release.sh
+	@$(DATA_VERSION) set-live $(VERSION)
+	@echo "✓ $(SERVER) serves data version $(VERSION) (port 8081 on localhost)"
+
+.PHONY: server-rollback
+server-rollback: ## Switch SERVER back to the data release it served before the last switch
+	@test -n "$(SERVER)" || { echo "Set SERVER"; exit 1; }
+	ssh $(SERVER) bash -s -- $(SERVER_DIR) previous < deploy/switch-release.sh
+	@$(DATA_VERSION) set-live $$(ssh $(SERVER) 'basename $$(readlink $(SERVER_DIR)/current)')
 
 .PHONY: app-destroy
 app-destroy: ## Remove Cloud Run app (keeps all data)
