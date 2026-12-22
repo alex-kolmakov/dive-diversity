@@ -2,6 +2,7 @@
 
 import logging
 import tempfile
+import threading
 from pathlib import Path
 
 import duckdb
@@ -20,6 +21,14 @@ CATALOG = "app"
 MEMORY_LIMIT = "300MB"
 THREADS = 2
 
+# Queries share that memory limit. 20 heavy ones at once (one scraper with 20 connections) ran out
+# of it, and every visitor got a 500 until they finished. Past this many, a request waits for a free
+# slot instead of failing. On the server's single CPU (deploy/docker-compose.yml, cpus: 1) one query
+# at a time was fastest: ~30 requests/s at any load, against ~20 with four slots, and 500s again
+# with no limit (measured 2026-12-22, after the CHECKPOINT fix below).
+QUERY_SLOTS = 1
+_query_slots = threading.BoundedSemaphore(QUERY_SLOTS)
+
 
 def get_conn() -> duckdb.DuckDBPyConnection:
     """Return a per-call cursor for thread-safe concurrent reads."""
@@ -32,9 +41,14 @@ def get_conn() -> duckdb.DuckDBPyConnection:
 
 def fetch_dicts(sql: str, params: list[object] | None = None) -> list[dict]:
     """Run a query and return rows as dicts keyed by column name."""
-    cur = get_conn().execute(sql, params or [])
-    columns = [d[0] for d in cur.description]
-    return [dict(zip(columns, row, strict=True)) for row in cur.fetchall()]
+    with _query_slots:
+        cur = get_conn()
+        try:
+            cur.execute(sql, params or [])
+            columns = [d[0] for d in cur.description]
+            return [dict(zip(columns, row, strict=True)) for row in cur.fetchall()]
+        finally:
+            cur.close()
 
 
 # ---------------------------------------------------------------------------
@@ -109,6 +123,13 @@ def init_db() -> None:
     else:
         logger.info("Loading data from local dir=%s", config.local_data_dir)
         _load_from_local()
+
+    # The COMPRESS catalog compresses on checkpoint, and nothing checkpoints after the load. Without
+    # this the tables stayed uncompressed: 284 of the 300 MB in use and ~190 MB spilled to disk, so
+    # every query read from disk (species -> sites 790 ms, 85 ms after) and there was no room for
+    # queries running side by side (measured 2026-12-22: memory 284 -> 74 MB, startup +3 s).
+    _conn.execute(f"CHECKPOINT {CATALOG}")
+    logger.info("Tables compressed")
 
 
 def close_db() -> None:

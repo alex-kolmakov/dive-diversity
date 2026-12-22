@@ -1,0 +1,20 @@
+# Dive Diversity
+
+> Which marine species have been recorded at 13,500+ dive sites around the world, and where to dive to see a given species. Built from open OBIS and GBIF occurrence records, checked against the WoRMS taxonomy, with IUCN Red List status and invasive-species flags.
+
+The site is a single-page app: its pages are rendered in the browser from the JSON API below, so the API is the quickest way to the data. Please use it rather than crawling pages, cache what you fetch (answers change only when the data is refreshed, a few times a year), and keep to about one request a second.
+
+## API
+
+- [All dive sites](https://divediversity.app/api/divesites): every site with its coordinates, country and species counts (one large JSON list)
+- [One dive site](https://divediversity.app/api/divesites/{site_id}): summary for a site, e.g. `ssi:123` or `padi:456`
+- [Species at a site](https://divediversity.app/api/divesites/{site_id}/species?type=all&sort=recent&limit=50): `type` is all, endangered, invasive or normal; `sort` is recent or records
+- [Search species](https://divediversity.app/api/species/search?q=hammerhead&limit=20): by scientific or common name
+- [One species](https://divediversity.app/api/species/{scientific_name}): description, image with its credit and licence, IUCN category
+- [Where to see a species](https://divediversity.app/api/species/{scientific_name}/sites): dive sites where it was recorded, best place first
+
+## Data and credit
+
+- Occurrence records: [OBIS](https://obis.org) and [GBIF](https://www.gbif.org); names: [WoRMS](https://www.marinespecies.org); threat status: [IUCN Red List](https://www.iucnredlist.org)
+- Every species image carries its photographer, licence and source page in the API answer: keep them with the image
+- [Source code and pipeline](https://github.com/alex-kolmakov/divesite-species-analytics) (MIT)

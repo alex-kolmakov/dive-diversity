@@ -148,3 +148,10 @@
     display: none;
   }
 }
+
+.notfound {
+  max-width: 32rem;
+  margin: 4rem auto;
+  padding: 0 1.5rem;
+  text-align: center;
+}

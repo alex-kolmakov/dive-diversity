@@ -1,8 +1,8 @@
 <div align="center">
 
-# Dive site Species Analytics
+# [Dive Diversity](https://divediversity.app/) 🐠
 
-**Biodiversity discovery of places you can actually dive in**
+**See what marine life lives at 13,500+ dive sites, and where to dive to find a species.**
 
 [![CI](https://github.com/alex-kolmakov/divesite-species-analytics/actions/workflows/ci.yml/badge.svg)](https://github.com/alex-kolmakov/divesite-species-analytics/actions/workflows/ci.yml)
 [![Python 3.11](https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white)](https://python.org)
@@ -12,7 +12,7 @@
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![Pyrefly](https://img.shields.io/badge/types-pyrefly-F7DC6F?logo=python&logoColor=white)](https://github.com/facebook/pyrefly)
 
-`663M+ ocean observations` · `7 scientific datasets` · `3,400+ dive sites` · `Full-stack cloud app`
+`663M+ ocean observations` · `7 scientific datasets` · `13,500+ dive sites` · `Full-stack cloud app`
 
 </div>
 
@@ -23,7 +23,7 @@ A marine biodiversity data platform that combines multiple scientific datasets t
 - **"Where can I find species X?"** — Search for any marine species and see dive sites where it's been observed
 - **"What lives near dive site Y?"** — Browse dive sites on a map and discover which species are present
 
-The app on top of it is **Dive Diversity**.
+The app on top of it is **[Dive Diversity](https://divediversity.app/)**.
 
 ![Screen Recording 2026-02-13 at 10 17 43 AM](https://github.com/user-attachments/assets/3b6efe2f-7d59-45c9-8dfc-155f0ab82318)
 
@@ -36,7 +36,8 @@ The app on top of it is **Dive Diversity**.
 | [GBIF](https://gbif.org) | Biodiversity occurrences | ~3B | ~2TB | BigQuery public dataset |
 | [WoRMS](https://marinespecies.org) | Marine taxonomy | ~593K | ~90MB | DwCA zip (authenticated) |
 | [IUCN Red List](https://iucnredlist.org) | Threat category per species | ~311K | ~20MB | DwCA zip (iucn-latest) |
-| [PADI](https://padi.com) | Dive site locations | ~3,400 sites | <1MB | Paginated REST API |
+| [SSI](https://www.divessi.com/en/locator/divesites) | Dive site locations | ~11K sites | <5MB | Tiled locator API |
+| [PADI](https://padi.com) | Dive site locations | ~2.6K sites (after dedup with SSI) | <1MB | Paginated REST API |
 | [WRiMS](https://www.marinespecies.org/introduced) | Introduced / invasive marine species, per sea area | ~3.2K species | small | GBIF + WoRMS REST + Marine Regions |
 | Enrichment APIs | Names, descriptions, images | On-demand | — | GBIF + Wikipedia + Wikidata |
 

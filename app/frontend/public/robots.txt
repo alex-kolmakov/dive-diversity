@@ -1,0 +1,79 @@
+# Dive Diversity: https://divediversity.app
+#
+# Search engines, and AI assistants fetching a page because a person asked
+# (ChatGPT-User, Claude-User, Perplexity-User), are welcome everywhere.
+# Crawlers that collect pages to train AI models are asked to stay away.
+#
+# The data is open and does not need crawling: the JSON API is described in
+# https://divediversity.app/llms.txt, and the pipeline and all code are at
+# https://github.com/alex-kolmakov/divesite-species-analytics
+#
+# Training crawlers below: the ai.robots.txt list (github.com/ai-robots-txt/ai.robots.txt,
+# robots.json at d63d4aa, 2026-12-19), the agents whose stated function is collecting
+# data for AI training.
+
+User-agent: AgentTimes
+User-agent: AI2Bot
+User-agent: Ai2Bot-Dolma
+User-agent: aiHitBot
+User-agent: anthropic-ai
+User-agent: Awario
+User-agent: Brightbot 1.0
+User-agent: Bytespider
+User-agent: CCBot
+User-agent: ChatGLM-Spider
+User-agent: ClaudeBot
+User-agent: CloudVertexBot
+User-agent: cohere-training-data-crawler
+User-agent: Cotoyogi
+User-agent: Datenbank Crawler
+User-agent: DeepSeekBot
+User-agent: Echobot Bot
+User-agent: ElevenlabsCrawler
+User-agent: ERNIEBot
+User-agent: FacebookBot
+User-agent: Factset_spyderbot
+User-agent: FriendlyCrawler
+User-agent: Google-Extended
+User-agent: GPTBot
+User-agent: Hunyuan
+User-agent: ICC-Crawler
+User-agent: imageSpider
+User-agent: img2dataset
+User-agent: ISSCyberRiskCrawler
+User-agent: Kangaroo Bot
+User-agent: KimiBot
+User-agent: laion-huggingface-processor
+User-agent: LAIONDownloader
+User-agent: LCC
+User-agent: meta-externalagent
+User-agent: Meta-ExternalAgent
+User-agent: MistralAI-Training
+User-agent: MoonshotBot
+User-agent: MyCentralAIScraperBot
+User-agent: NagetBot
+User-agent: netEstate Imprint Crawler
+User-agent: newsai
+User-agent: PanguBot
+User-agent: Panscient
+User-agent: panscient.com
+User-agent: QwenBot
+User-agent: Scrapy
+User-agent: Sidetrade indexer bot
+User-agent: Spider
+User-agent: SunriseTranscriptionReach
+User-agent: TikTokSpider
+User-agent: Timpibot
+User-agent: VelenPublicWebCrawler
+User-agent: WARDBot
+User-agent: Webzio-Extended
+User-agent: webzio-extended
+User-agent: YandexAdditional
+User-agent: YandexAdditionalBot
+User-agent: YiBot
+Disallow: /
+
+User-agent: *
+Allow: /
+
+Sitemap: https://divediversity.app/sitemap.xml

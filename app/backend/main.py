@@ -1,12 +1,13 @@
 """Dive Diversity — FastAPI application."""
 
 import logging
+import re
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request, Response
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .db import close_db, init_db
@@ -20,6 +21,9 @@ STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 # The tables are loaded once at startup, so an API answer stays the same until the next deploy.
 # An hour lets browsers (and Cloudflare, with a cache rule for /api/) skip the 5 MB dive site list.
 API_CACHE_CONTROL = "public, max-age=3600"
+
+# The client-side routes of the React app (app/frontend/src/App.tsx), without the leading slash.
+APP_ROUTE = re.compile(r"(species/[^/]+|divesites(/[^/]+)?)?/?")
 
 
 def resolve_static(static_dir: Path, requested: str) -> Path | None:
@@ -72,16 +76,31 @@ def health() -> dict:
 
 
 # --- Static / SPA fallback ---------------------------------------------
-if STATIC_DIR.is_dir():
-    app.mount("/assets", StaticFiles(directory=STATIC_DIR / "assets"), name="assets")
+def add_static_routes(target: FastAPI, static_dir: Path) -> None:
+    """Serve the built frontend: its files, its client-side routes, and a real 404 for the rest.
 
-    @app.get("/{full_path:path}")
-    def spa_fallback(full_path: str) -> FileResponse:
-        """Serve index.html for any non-API route (SPA client-side routing)."""
-        file_path = resolve_static(STATIC_DIR, full_path)
+    Answering every unknown path with index.html and a 200 told vulnerability scanners
+    (`/.env`, `/wp-login.php`: 46% of requests at the edge) that something was there, and hid
+    them from tools that count 404s. Only the routes the React app knows get a 200.
+    """
+    if (static_dir / "assets").is_dir():
+        target.mount("/assets", StaticFiles(directory=static_dir / "assets"), name="assets")
+
+    @target.get("/{full_path:path}", include_in_schema=False)
+    def spa_fallback(full_path: str) -> Response:
+        file_path = resolve_static(static_dir, full_path)
         if file_path:
             return FileResponse(file_path)
+        if full_path == "api" or full_path.startswith("api/"):
+            return JSONResponse({"detail": "Not Found"}, status_code=404)
+        # The app still renders its own "not found" view, so a person who mistyped a link
+        # sees the site, while the status tells machines there is nothing here.
         return FileResponse(
-            STATIC_DIR / "index.html",
+            static_dir / "index.html",
+            status_code=200 if APP_ROUTE.fullmatch(full_path) else 404,
             headers={"Cache-Control": "no-cache, must-revalidate"},
         )
+
+
+if STATIC_DIR.is_dir():
+    add_static_routes(app, STATIC_DIR)

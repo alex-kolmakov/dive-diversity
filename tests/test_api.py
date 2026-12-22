@@ -1,4 +1,6 @@
-from app.backend.main import resolve_static
+from app.backend.main import add_static_routes, resolve_static
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
 
 def test_health(test_client):
@@ -120,3 +122,31 @@ def test_api_answers_are_cacheable_except_errors_and_health(test_client):
     assert test_client.get("/api/divesites").headers["cache-control"] == "public, max-age=3600"
     assert "cache-control" not in test_client.get("/api/divesites/ssi:999").headers
     assert "cache-control" not in test_client.get("/api/health").headers
+
+
+def test_only_known_pages_answer_200_and_the_rest_404(tmp_path):
+    static = tmp_path / "static"
+    (static / "assets").mkdir(parents=True)
+    (static / "index.html").write_text("<div id=root></div>")
+    (static / "robots.txt").write_text("User-agent: *")
+    site = FastAPI()
+    add_static_routes(site, static)
+    client = TestClient(site)
+
+    for page in ("/", "/divesites", "/divesites/ssi:1", "/species/Pterois%20volitans", "/divesites/"):
+        response = client.get(page)
+        assert response.status_code == 200, page
+        assert response.text == "<div id=root></div>"
+
+    robots = client.get("/robots.txt")
+    assert (robots.status_code, robots.headers["content-type"]) == (200, "text/plain; charset=utf-8")
+
+    # Probes and mistyped links: the app still renders (its own "not found" view), with a 404
+    for probe in ("/.env", "/wp-login.php", "/species", "/divesites/ssi:1/extra", "/no-such-page"):
+        response = client.get(probe)
+        assert response.status_code == 404, probe
+        assert response.text == "<div id=root></div>"
+
+    for api in ("/api", "/api/no-such", "/api/divesites-old"):
+        response = client.get(api)
+        assert (response.status_code, response.json()) == (404, {"detail": "Not Found"}), api

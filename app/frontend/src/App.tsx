@@ -42,6 +42,19 @@ function TopNav() {
   );
 }
 
+// The server answers these paths with a 404 status too (app/backend/main.py, APP_ROUTE).
+function NotFound() {
+  return (
+    <section className="notfound">
+      <h1>Page not found</h1>
+      <p>There is nothing at this address.</p>
+      <p>
+        <Link to="/">Search for a species</Link> or <Link to="/divesites">explore dive sites</Link>.
+      </p>
+    </section>
+  );
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -53,6 +66,7 @@ export default function App() {
             <Route path="/species/:name" element={<SpeciesSearch />} />
             <Route path="/divesites" element={<DiveSiteExplorer />} />
             <Route path="/divesites/:siteId" element={<DiveSiteExplorer />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </main>
       </div>
