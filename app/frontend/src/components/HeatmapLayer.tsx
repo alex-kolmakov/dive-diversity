@@ -13,6 +13,12 @@ interface HeatmapLayerProps {
     gradient?: Record<number, string>;
 }
 
+// leaflet.heat adds L.heatLayer at import time and ships no types
+type HeatLayerFactory = (
+    points: [number, number, number][],
+    options: Omit<HeatmapLayerProps, 'points'>,
+) => L.Layer;
+
 export default function HeatmapLayer({
     points,
     radius = 25,
@@ -23,7 +29,7 @@ export default function HeatmapLayer({
     gradient,
 }: HeatmapLayerProps) {
     const map = useMap();
-    const layerRef = useRef<any>(null);
+    const layerRef = useRef<L.Layer | null>(null);
 
     useEffect(() => {
         // Clean up previous layer
@@ -34,7 +40,7 @@ export default function HeatmapLayer({
 
         if (!points.length) return;
 
-        const heat = (L as any).heatLayer(points, {
+        const heat = (L as unknown as { heatLayer: HeatLayerFactory }).heatLayer(points, {
             radius,
             blur,
             maxZoom,
