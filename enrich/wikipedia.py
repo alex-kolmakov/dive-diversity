@@ -15,7 +15,7 @@ MAX_CONCURRENT = 10
 MAX_RETRIES = 3
 INITIAL_BACKOFF = 2
 
-UA = "MarineSpeciesAnalytics/1.0 (https://github.com/alex-kolmakov/divesite-species-analytics; educational project)"
+UA = "MarineSpeciesAnalytics/1.0 (https://github.com/alex-kolmakov/dive-diversity; educational project)"
 
 HEADERS = {
     "User-Agent": UA,

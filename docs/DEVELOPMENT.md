@@ -7,8 +7,8 @@ How to run, change and deploy Dive Diversity. For what the project is, see the [
 **Prerequisites:** Python 3.11+, [uv](https://docs.astral.sh/uv/), Docker, [gcloud CLI](https://cloud.google.com/sdk/docs/install), [Terraform](https://developer.hashicorp.com/terraform/install), and a GCP project with billing enabled.
 
 ```bash
-git clone https://github.com/alex-kolmakov/divesite-species-analytics.git
-cd divesite-species-analytics
+git clone https://github.com/alex-kolmakov/dive-diversity.git
+cd dive-diversity
 uv sync --all-extras
 cp env.example .env              # your GCP project ID, bucket, URLs
 make setup && make deploy        # infrastructure, images, full pipeline

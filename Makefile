@@ -61,7 +61,7 @@ APP_IMAGE := $(REGISTRY)/app:latest
 # (linux/arm64 for Hetzner's CAX machines)
 SERVER          ?=
 SERVER_DIR      ?= /opt/divediversity
-SERVER_REPO     ?= https://github.com/alex-kolmakov/divesite-species-analytics.git
+SERVER_REPO     ?= https://github.com/alex-kolmakov/dive-diversity.git
 
 ifdef DEV
   TF_DEV_FLAG := -var="development=true"

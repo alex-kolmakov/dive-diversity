@@ -37,8 +37,8 @@ gcloud billing projects link <YOUR_PROJECT_ID> --billing-account=<BILLING_ACCOUN
 ### 1. Clone & Install
 
 ```bash
-git clone https://github.com/alex-kolmakov/divesite-species-analytics.git
-cd divesite-species-analytics
+git clone https://github.com/alex-kolmakov/dive-diversity.git
+cd dive-diversity
 uv sync --all-extras
 ```
 

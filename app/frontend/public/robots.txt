@@ -6,7 +6,7 @@
 #
 # The data is open and does not need crawling: the JSON API is described in
 # https://divediversity.app/llms.txt, and the pipeline and all code are at
-# https://github.com/alex-kolmakov/divesite-species-analytics
+# https://github.com/alex-kolmakov/dive-diversity
 #
 # Training crawlers below: the ai.robots.txt list (github.com/ai-robots-txt/ai.robots.txt,
 # robots.json at d63d4aa, 2026-12-19), the agents whose stated function is collecting

@@ -27,7 +27,7 @@ function TopNav() {
       </div>
       <a
         className="topnav__github"
-        href="https://github.com/alex-kolmakov/divesite-species-analytics"
+        href="https://github.com/alex-kolmakov/dive-diversity"
         target="_blank"
         rel="noopener noreferrer"
         title="Open source on GitHub (MIT) by Alexander Kolmakov"

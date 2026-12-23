@@ -17,4 +17,4 @@ The site is a single-page app: its pages are rendered in the browser from the JS
 
 - Occurrence records: [OBIS](https://obis.org) and [GBIF](https://www.gbif.org); names: [WoRMS](https://www.marinespecies.org); threat status: [IUCN Red List](https://www.iucnredlist.org)
 - Every species image carries its photographer, licence and source page in the API answer: keep them with the image
-- [Source code and pipeline](https://github.com/alex-kolmakov/divesite-species-analytics) (MIT)
+- [Source code and pipeline](https://github.com/alex-kolmakov/dive-diversity) (MIT)

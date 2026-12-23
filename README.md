@@ -4,7 +4,7 @@
 
 **See what marine life lives at 13,500+ dive sites, and where to dive to find a species.**
 
-[![CI](https://github.com/alex-kolmakov/divesite-species-analytics/actions/workflows/ci.yml/badge.svg)](https://github.com/alex-kolmakov/divesite-species-analytics/actions/workflows/ci.yml)
+[![CI](https://github.com/alex-kolmakov/dive-diversity/actions/workflows/ci.yml/badge.svg)](https://github.com/alex-kolmakov/dive-diversity/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Open data API](https://img.shields.io/badge/open%20data-API-06d6a0)](https://divediversity.app/llms.txt)
 
