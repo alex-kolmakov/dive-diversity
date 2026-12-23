@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" role="img" aria-labelledby="t d">
+  <title id="t">How Dive Diversity works</title>
+  <desc id="d">Seven open sources are ingested by parallel Cloud Run jobs into Cloud Storage, modelled in BigQuery with dbt, enriched with names, descriptions and images, and exported as a versioned release. A small server behind Cloudflare and nginx serves the release from DuckDB in memory, with a React app and a JSON API.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrow-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#06d6a0"/>
+    </marker>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #f1f5f9; }
+      .h { font-size: 13px; font-weight: 700; letter-spacing: .14em; fill: #06d6a0; }
+      .t { font-size: 16px; font-weight: 600; text-anchor: middle; }
+      .s { font-size: 12.5px; fill: #94a3b8; text-anchor: middle; }
+      .chip { font-size: 13px; font-weight: 600; text-anchor: middle; }
+      .big { font-size: 34px; font-weight: 700; fill: #06d6a0; text-anchor: middle; }
+      .panel { fill: #111c33; stroke: #1e293b; stroke-width: 1.5; }
+      .box { fill: #1e293b; stroke: #334155; stroke-width: 1.2; }
+      .box-accent { fill: #10302f; stroke: #06d6a0; stroke-width: 1.5; }
+      .line { stroke: #64748b; stroke-width: 1.6; fill: none; }
+      .line-accent { stroke: #06d6a0; stroke-width: 1.8; fill: none; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="560" rx="18" fill="#0f172a"/>
+
+  <!-- 1 · Collect -->
+  <rect class="panel" x="24" y="24" width="360" height="512" rx="14"/>
+  <text class="h" x="48" y="58">1 · COLLECT</text>
+  <g>
+    <rect class="box" x="41" y="80" width="74" height="30" rx="15"/><text class="chip" x="78" y="100">OBIS</text>
+    <rect class="box" x="125" y="80" width="74" height="30" rx="15"/><text class="chip" x="162" y="100">GBIF</text>
+    <rect class="box" x="209" y="80" width="74" height="30" rx="15"/><text class="chip" x="246" y="100">WoRMS</text>
+    <rect class="box" x="293" y="80" width="74" height="30" rx="15"/><text class="chip" x="330" y="100">IUCN</text>
+    <rect class="box" x="83" y="120" width="74" height="30" rx="15"/><text class="chip" x="120" y="140">WRiMS</text>
+    <rect class="box" x="167" y="120" width="74" height="30" rx="15"/><text class="chip" x="204" y="140">SSI</text>
+    <rect class="box" x="251" y="120" width="74" height="30" rx="15"/><text class="chip" x="288" y="140">PADI</text>
+  </g>
+  <path class="line" d="M204,156 V186" marker-end="url(#arrow)"/>
+  <rect class="box" x="48" y="192" width="312" height="64" rx="10"/>
+  <text class="t" x="204" y="219">Ingest</text>
+  <text class="s" x="204" y="240">one Cloud Run job per source, in parallel</text>
+  <path class="line" d="M204,256 V286" marker-end="url(#arrow)"/>
+  <rect class="box" x="48" y="292" width="312" height="64" rx="10"/>
+  <text class="t" x="204" y="319">Cloud Storage</text>
+  <text class="s" x="204" y="340">raw sources as Parquet files</text>
+  <text class="big" x="204" y="436">790M</text>
+  <text class="s" x="204" y="462">occurrence records in</text>
+  <text class="s" x="204" y="482">591M from GBIF · 200M from OBIS</text>
+
+  <!-- 2 · Build -->
+  <rect class="panel" x="420" y="24" width="360" height="512" rx="14"/>
+  <text class="h" x="444" y="58">2 · BUILD</text>
+  <rect class="box" x="444" y="80" width="312" height="64" rx="10"/>
+  <text class="t" x="600" y="107">BigQuery</text>
+  <text class="s" x="600" y="128">GBIF public dataset + the uploaded sources</text>
+  <path class="line" d="M600,144 V174" marker-end="url(#arrow)"/>
+  <rect class="box" x="444" y="180" width="312" height="64" rx="10"/>
+  <text class="t" x="600" y="207">dbt models</text>
+  <text class="s" x="600" y="228">substrate → skeleton → coral</text>
+  <path class="line" d="M600,244 V274" marker-end="url(#arrow)"/>
+  <rect class="box" x="444" y="280" width="312" height="64" rx="10"/>
+  <text class="t" x="600" y="307">Enrich</text>
+  <text class="s" x="600" y="328">names, descriptions, credited images</text>
+  <path class="line" d="M600,344 V374" marker-end="url(#arrow)"/>
+  <rect class="box-accent" x="444" y="380" width="312" height="64" rx="10"/>
+  <text class="t" x="600" y="407">Versioned release</text>
+  <text class="s" x="600" y="428">Parquet + BigQuery snapshots + manifest</text>
+  <text class="s" x="600" y="482">493M occurrences after cleaning</text>
+  <text class="s" x="600" y="502">→ 4.1M species–site pairs for the app</text>
+
+  <!-- 3 · Serve -->
+  <rect class="panel" x="816" y="24" width="360" height="512" rx="14"/>
+  <text class="h" x="840" y="58">3 · SERVE</text>
+  <rect class="box" x="840" y="80" width="312" height="44" rx="22"/>
+  <text class="t" x="996" y="108">Visitors · API clients</text>
+  <path class="line" d="M996,124 V150" marker-end="url(#arrow)"/>
+  <rect class="box" x="840" y="156" width="312" height="56" rx="10"/>
+  <text class="t" x="996" y="180">Cloudflare</text>
+  <text class="s" x="996" y="199">TLS · caches the static files</text>
+  <path class="line" d="M996,212 V238" marker-end="url(#arrow)"/>
+  <rect class="box" x="840" y="244" width="312" height="56" rx="10"/>
+  <text class="t" x="996" y="268">nginx</text>
+  <text class="s" x="996" y="287">caches popular API answers · rate limits</text>
+  <path class="line" d="M996,300 V326" marker-end="url(#arrow)"/>
+  <rect class="box" x="840" y="332" width="312" height="76" rx="10"/>
+  <text class="t" x="996" y="358">FastAPI + DuckDB</text>
+  <text class="s" x="996" y="378">tables compressed in memory (74 MB)</text>
+  <text class="s" x="996" y="396">React app · JSON API · llms.txt</text>
+  <rect class="box" x="840" y="448" width="312" height="64" rx="10" stroke-dasharray="5 4"/>
+  <text class="t" x="996" y="475">releases/ → current</text>
+  <text class="s" x="996" y="496">switch or roll back in seconds</text>
+  <path class="line" d="M996,448 V414" marker-end="url(#arrow)"/>
+
+  <!-- between the columns -->
+  <path class="line" d="M360,324 H392 Q402,324 402,314 V122 Q402,112 412,112 H438" marker-end="url(#arrow)"/>
+  <path class="line-accent" d="M756,412 H788 Q798,412 798,422 V470 Q798,480 808,480 H834" marker-end="url(#arrow-accent)"/>
+  <text class="s" x="798" y="400" style="fill:#06d6a0">deploy</text>
+</svg>

@@ -5,167 +5,68 @@
 **See what marine life lives at 13,500+ dive sites, and where to dive to find a species.**
 
 [![CI](https://github.com/alex-kolmakov/divesite-species-analytics/actions/workflows/ci.yml/badge.svg)](https://github.com/alex-kolmakov/divesite-species-analytics/actions/workflows/ci.yml)
-[![Python 3.11](https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white)](https://python.org)
-[![Terraform](https://img.shields.io/badge/terraform-GCP-844FBA?logo=terraform&logoColor=white)](terraform/)
-[![dbt](https://img.shields.io/badge/dbt-BigQuery-FF694B?logo=dbt&logoColor=white)](dbt/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
-[![Pyrefly](https://img.shields.io/badge/types-pyrefly-F7DC6F?logo=python&logoColor=white)](https://github.com/facebook/pyrefly)
+[![Open data API](https://img.shields.io/badge/open%20data-API-06d6a0)](https://divediversity.app/llms.txt)
 
-`790M occurrence records` · `65,800 species near dive sites` · `13,575 dive sites` · `open API`
-
-[**Open the app**](https://divediversity.app/) · [Use the API](#use-the-data) · [How it works](#how-it-works) · [Run it yourself](#quick-start)
+[**Open the app**](https://divediversity.app/) · [The data](#the-data) · [How it works](#how-it-works) · [Use the data](#use-the-data) · [Development](docs/DEVELOPMENT.md)
 
 </div>
 
 ![Dive Diversity: the whale shark page, with the 835 dive sites where it has been recorded](docs/images/screenshot.jpg)
 
-Dive Diversity combines open scientific datasets to answer two questions:
+Scientists, citizen scientists and divers have logged hundreds of millions of sightings of marine life in open databases, but almost none of it is easy for a diver to use. **Dive Diversity turns those records into answers to two questions:**
 
-- **"Where can I see species X?"** Search any marine species and see the dive sites where it has been recorded, best place first.
-- **"What lives at dive site Y?"** Pick a site on the map and see which species have been recorded there, with endangered and invasive species flagged.
+- **Where can I see this species?** Search for a whale shark, a manta or a nudibranch and get the dive sites where it has been recorded, the best places first, with how recently it was seen.
+- **What lives at this dive site?** Pick any of 13,575 sites on the map and see which species have been recorded there, with endangered and invasive species flagged.
 
-Every species comes with a description and a photo with its photographer and licence. Seabirds, insects and shore plants that WoRMS counts as marine stay searchable but are left out of site lists: the app shows what a diver can meet.
+Every species has a description and a photo, credited to its photographer with its licence. The app shows what a diver can meet: seabirds, insects and shore plants that the marine taxonomy counts as marine stay searchable, but they're left out of site lists.
 
-## Use the data
+## The data
 
-The data is open. The site is a single-page app built on a public JSON API, so the API is the quickest way in, and you don't need to crawl the pages:
+Everything comes from open sources, refreshed a few times a year. Figures are from the current release, `2026-12-21`.
 
-| Endpoint | Returns |
-|---|---|
-| [`/api/divesites`](https://divediversity.app/api/divesites) | Every dive site with coordinates, country and species counts |
-| `/api/divesites/{site_id}` | One site, e.g. `ssi:123` or `padi:456` |
-| `/api/divesites/{site_id}/species?type=all&sort=recent` | Species at a site; `type` = all, endangered, invasive, normal |
-| [`/api/species/search?q=hammerhead`](https://divediversity.app/api/species/search?q=hammerhead&limit=20) | Search by scientific or common name |
-| `/api/species/{scientific_name}` | Description, image with credit and licence, IUCN category |
-| [`/api/species/{scientific_name}/sites`](https://divediversity.app/api/species/Rhincodon%20typus/sites) | Dive sites where a species was recorded |
+| Source | What it adds |
+|--------|--------------|
+| [OBIS](https://obis.org) and [GBIF](https://gbif.org) | **790M occurrence records**: who saw what, where and when (200M from OBIS, 591M marine records from GBIF) |
+| [WoRMS](https://marinespecies.org) | The marine taxonomy: which of ~600K names are marine, and their accepted names |
+| [IUCN Red List](https://iucnredlist.org) | Threat status of each species |
+| [WRiMS](https://www.marinespecies.org/introduced) | Introduced and invasive species, per sea area |
+| [SSI](https://www.divessi.com/en/locator/divesites) and [PADI](https://padi.com) | Dive site locations, merged and deduplicated to 13,575 sites |
+| Wikipedia, Wikidata, GBIF | Common names, descriptions and credited photos for ~160K species |
 
-[`llms.txt`](https://divediversity.app/llms.txt) describes the same API for machines. Please cache what you fetch (answers change only when the data is refreshed, a few times a year) and keep to about one request a second. Faster clients get a polite `429` with a `Retry-After`. [`robots.txt`](https://divediversity.app/robots.txt) turns away crawlers that collect AI training data, but search engines and assistants fetching a page for a user are welcome.
-
-## Data at a glance
-
-Figures from data version `2026-12-21`.
-
-| Source | What it adds | Size | Ingestion |
-|--------|--------------|------|-----------|
-| [OBIS](https://obis.org) | Ocean occurrence records | ~200M records, 7.1 GB | boto3 parallel download (16 workers) from S3 |
-| [GBIF](https://gbif.org) | Biodiversity occurrence records | ~591M marine records kept, of ~3B | BigQuery public dataset |
-| [WoRMS](https://marinespecies.org) | Marine taxonomy: which names are marine, and their accepted names | ~600K names | Monthly DwCA export |
-| [IUCN Red List](https://iucnredlist.org) | Threat category per species | ~311K assessments | DwCA zip |
-| [SSI](https://www.divessi.com/en/locator/divesites) and [PADI](https://padi.com) | Dive site locations | 13,575 sites after dedup | Locator APIs |
-| [WRiMS](https://www.marinespecies.org/introduced) | Introduced and invasive species, per sea area | ~3.2K species | GBIF + WoRMS REST + Marine Regions |
-| GBIF, Wikipedia, Wikidata | Common names, descriptions, credited images | ~160K species | Concurrent API lookups |
-
-After cleaning and deduplication, **493M occurrences** remain. Matching them to dive sites gives 4.1M site–species pairs for the app.
+After cleaning and deduplication, 493M occurrences remain. Matched to dive sites, they give **65,800 species** and 4.1M species–site pairs.
 
 ## How it works
 
-```
- OBIS · GBIF · WoRMS · IUCN · WRiMS · SSI · PADI
-                    │  ingest/  (Cloud Run jobs, run in parallel)
-                    ▼
-        GCS (Parquet) ──▶ BigQuery ──▶ dbt: substrate → skeleton → coral
-                                            │  enrich/  (names, descriptions, images)
-                                            ▼
-                       export-version: versioned Parquet + BigQuery snapshots
-                                            │  server-deploy VERSION=…
-                                            ▼
-   Cloudflare ──▶ nginx (cache, rate limits) ──▶ FastAPI + DuckDB (in memory) + React
-```
+<p align="center">
+  <img src="docs/images/architecture.svg" alt="Seven open sources are ingested into Cloud Storage, modelled in BigQuery with dbt, enriched with names, descriptions and images, and exported as a versioned release, which a small server behind Cloudflare and nginx serves from DuckDB in memory." width="100%">
+</p>
 
-- **Pipeline:** Python CLIs in containers. Each source is a separate Cloud Run job execution from the same image, so they run in parallel. dbt builds the models in BigQuery. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
-- **Data versions:** every data release is exported once, as Parquet files with a checksum list, BigQuery snapshots and a manifest. It is never changed afterwards. The server keeps each release in its own folder, and switching between them takes seconds. If the app doesn't come up healthy, the switch reverses itself.
-- **App:** one container. DuckDB loads three tables into a compressed in-memory database (about 75 MB). FastAPI serves the API and the React build, with no database server. It runs on a small server with Docker, or on Cloud Run.
+- **Collect:** each source has its own ingest job, and the jobs run in parallel on Cloud Run. OBIS arrives as 7 GB of Parquet, GBIF is read straight from its public BigQuery dataset, and the rest come from downloads and APIs.
+- **Build:** dbt models clean, deduplicate and match the records to dive sites in BigQuery, in three layers named after a reef: substrate → skeleton → coral. An enrichment step adds names, descriptions and credited photos. The result is exported as a **versioned release** that is never changed afterwards.
+- **Serve:** one small container. DuckDB holds the release compressed in memory (74 MB), FastAPI serves the JSON API and the React app, and nginx caches popular answers and rate-limits runaway clients. Switching to a new release, or back to the previous one, takes seconds.
 
-## Engineering highlights
+## Use the data
 
-**Versioned, reversible data releases.** A refresh never overwrites anything. GCS keeps every version, BigQuery keeps snapshots, the server keeps releases side by side, and `make server-rollback` goes back one release.
+The data is open, and the app runs on a public JSON API, so you don't need to crawl the pages:
 
-**4× less memory, 10× faster species pages, from one line.** DuckDB's compressed in-memory database only compresses on a `CHECKPOINT`. Without one, the tables used 284 of the 300 MB limit and spilled to disk. One `CHECKPOINT` after loading took them to 74 MB, and the heaviest query went from 790 to 85 ms.
+- [`/api/divesites`](https://divediversity.app/api/divesites): every dive site with coordinates and species counts
+- [`/api/species/search?q=hammerhead`](https://divediversity.app/api/species/search?q=hammerhead&limit=20): search species by scientific or common name
+- [`/api/species/Rhincodon typus/sites`](https://divediversity.app/api/species/Rhincodon%20typus/sites): where to see a species, best places first
+- …plus single sites, the species at a site and species details. [**`llms.txt`**](https://divediversity.app/llms.txt) lists every endpoint.
 
-**Steady under scraping.** On a test bench with the production CPU and memory limits, a 20-connection scraper used to cause out-of-memory errors and pushed a visitor's wait to 1.4 s. Now heavy queries run one at a time, the edge caches popular API answers, and rate limits refuse runaway clients. Under the same scraper, a visitor waits 86 ms, the same as on an idle site.
+Please cache what you fetch (the data changes only with a new release) and keep to about one request a second. [`robots.txt`](https://divediversity.app/robots.txt) turns away crawlers that collect AI training data. Search engines, and assistants fetching a page for a person, are welcome.
 
-**40% faster OBIS ingestion.** Parallel boto3 downloads plus DuckDB batch processing replaced single-threaded httpfs: 78 → 47 min for 162M rows.
+## Highlights
 
-**Credited enrichment.** Common names, Wikipedia descriptions and images for every species near a dive site, with GBIF occurrence photos as a fallback. Every image keeps its photographer and licence. Progress is merged into BigQuery every 2,000 species, and a full backfill takes its photos from one GBIF bulk download instead of tens of thousands of throttled searches.
-
-**Resilient API calls.** GBIF and Wikipedia are queried concurrently, with Wikidata as the fallback for missing images. Every call has rate limiting, exponential backoff and jitter.
-
-## Quick start
-
-**Prerequisites:** Python 3.11+, [uv](https://docs.astral.sh/uv/), Docker, [gcloud CLI](https://cloud.google.com/sdk/docs/install), [Terraform](https://developer.hashicorp.com/terraform/install), and a GCP project with billing enabled.
-
-```bash
-git clone https://github.com/alex-kolmakov/divesite-species-analytics.git
-cd divesite-species-analytics
-uv sync --all-extras
-cp env.example .env              # your GCP project ID, bucket, URLs
-make setup && make deploy        # infrastructure, images, full pipeline
-make update-data VERSION=2026-12-21
-make app                         # http://localhost:8080
-```
-
-For GCP setup from scratch (service account, APIs, Terraform), see [`docs/SETUP.md`](docs/SETUP.md).
-
-## Makefile reference
-
-| Target | What it does |
-|--------|--------------|
-| `make setup` | One-time: authenticate, enable GCP APIs, build images, deploy infrastructure |
-| `make deploy` | Build and push images, run the full pipeline |
-| `make refresh` | Re-run the pipeline without rebuilding images |
-| `make update-data VERSION=…` | Enrich, rebuild dbt, export a new data version and download it |
-| `make export-version VERSION=…` | Export the app tables as a new version: files, BigQuery snapshots, manifest |
-| `make download-version VERSION=…` | Download a version and point the local app at it |
-| `make app` | Run the app locally in Docker on the current version |
-| `make server-deploy SERVER=user@host VERSION=…` | Upload a data version to your server as a new release and switch to it |
-| `make server-switch` / `make server-rollback` | Switch the server to a given release / back to the previous one |
-| `make app-deploy` | Build and deploy the app to Cloud Run instead |
-| `make infra` | Apply Terraform changes |
-| `make help` | Show all targets |
-
-Add `DEV=1` to any target for sampled data and smaller batches.
+- **Fast on a small server.** The heaviest page used to take almost a second. One missing database step (DuckDB compresses its tables only on a `CHECKPOINT`) left them 4× larger than needed. Adding it took memory from 284 to 74 MB and that page to 85 ms.
+- **Steady under scraping.** On a bench with production limits, a 20-connection scraper used to cause errors for everyone. Now heavy queries run one at a time, popular answers are cached and runaway clients are rate-limited. Under the same scraper, a visitor's page loads in 86 ms, as fast as on an idle site.
+- **Nothing is ever overwritten.** Every data refresh is a new release with checksums and BigQuery snapshots, so any release can be compared with, served or restored.
+- **Every photo credited.** Images come from Wikipedia, Wikidata and GBIF, and each keeps its photographer, licence and source.
 
 ## Development
 
-```bash
-set -a && source .env && set +a
-export GOOGLE_APPLICATION_CREDENTIALS=secret.json
-
-uv run python -m ingest --source iucn            # ingest one source
-cd dbt && uv run dbt run && cd ..                 # build the dbt models
-uv run python -m enrich --dry-run --limit 50      # look up 50 species, write nothing
-uv run python -m enrich                           # enrich new and due-for-retry species
-uv run python -m app.backend.main                 # app on http://localhost:8080
-uv run pytest                                     # tests
-```
-
-See [`docs/LOCAL_DATA_WORKFLOW.md`](docs/LOCAL_DATA_WORKFLOW.md) for the local workflow and [`docs/TESTING.md`](docs/TESTING.md) for testing each part.
-
-## Project structure
-
-```
-ingest/              Download, transform and upload each source to GCS
-enrich/              Species enrichment (GBIF + Wikipedia + Wikidata → BigQuery)
-dbt/                 dbt models: substrate (raw) → skeleton (cleaned) → coral (analytics)
-app/                 FastAPI backend + React frontend
-scripts/             Data versioning (export, download, snapshot, diff)
-deploy/              Server compose file and the release switch script
-terraform/           GCP infrastructure as code
-docs/                Setup, architecture, testing and workflow guides
-```
-
-## CI
-
-Every push and every pull request to `main` runs:
-
-| Job | What it checks |
-|-----|----------------|
-| **Lint** | Ruff lint and format on `ingest/`, `enrich/`, `app/backend/` |
-| **Type Check** | Pyrefly |
-| **Backend Tests** | Pytest |
-| **Docker Build** | The `ingest`, `enrich` and `dbt` images |
-| **Terraform Validate** | Format, init and validate |
+Running the pipeline, the app and the deploys is covered in [**docs/DEVELOPMENT.md**](docs/DEVELOPMENT.md). Setup from scratch is in [docs/SETUP.md](docs/SETUP.md), and the data model in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Credits
 
@@ -174,6 +75,4 @@ Every push and every pull request to `main` runs:
 - **Map:** [Leaflet](https://leafletjs.com), tiles © Esri, HERE, Garmin, © OpenStreetMap contributors.
 - **[DataTalks.Club](https://datatalks.club):** the project started in their Data Engineering Zoomcamp (Spring 2024 cohort). Thanks for the mentoring.
 
-Questions, issues or ideas: open an issue, or reach out on [GitHub](https://github.com/alex-kolmakov) or [LinkedIn](https://linkedin.com/in/aleksandr-kolmakov).
-
-Code is [MIT](LICENSE) licensed. Data and images keep their own licences.
+Questions or ideas: open an issue, or reach out on [GitHub](https://github.com/alex-kolmakov) or [LinkedIn](https://linkedin.com/in/aleksandr-kolmakov). Code is [MIT](LICENSE) licensed. Data and images keep their own licences.
