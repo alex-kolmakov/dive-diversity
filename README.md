@@ -52,7 +52,7 @@ The data is open, and the app runs on a public JSON API, so you don't need to cr
 
 - [`/api/divesites`](https://divediversity.app/api/divesites): every dive site with coordinates and species counts
 - [`/api/species/search?q=hammerhead`](https://divediversity.app/api/species/search?q=hammerhead&limit=20): search species by scientific or common name
-- [`/api/species/Rhincodon typus/sites`](https://divediversity.app/api/species/Rhincodon%20typus/sites): where to see a species, best places first
+- [`/api/species/Rhincodon%20typus/sites`](https://divediversity.app/api/species/Rhincodon%20typus/sites): where to see a species, best places first
 - …plus single sites, the species at a site and species details. [**`llms.txt`**](https://divediversity.app/llms.txt) lists every endpoint.
 
 Please cache what you fetch (the data changes only with a new release) and keep to about one request a second. [`robots.txt`](https://divediversity.app/robots.txt) turns away crawlers that collect AI training data. Search engines, and assistants fetching a page for a person, are welcome.
